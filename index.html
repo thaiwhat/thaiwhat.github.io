@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>代拜成果｜跟著Iris泰國寺在必行</title>
+<meta property="og:title" content="代拜成果｜跟著Iris泰國寺在必行">
+<meta property="og:description" content="輸入西元生日＋手機末 4 碼，看你的照片影片">
+<!--
+  成果頁（2026-12-16 從 Apps Script 網頁搬來 GitHub Pages）
+  這頁自己畫畫面；資料向 Apps Script 要（?api=1 回 JSON、登入用 POST）。
+  不用 iframe、不帶 Google 登入資訊 → IG／FB／LINE 內建瀏覽器、Chrome 多帳號都能開。
+  網址：/ → 場次清單；/?r=場次代號 → 那一場
+-->
+<style>
+  :root { --gold:#b8862f; --ink:#2b2420; --muted:#7a6f66; --bg:#faf6ef; --card:#fff; --line:#eadfcd; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; line-height:1.7; }
+  main { max-width:640px; margin:0 auto; padding:28px 18px 60px; }
+  .brand { color:var(--gold); font-size:14px; letter-spacing:.08em; margin:0 0 6px; }
+  .brand a { color:inherit; text-decoration:none; }
+  h1 { font-size:24px; margin:0 0 4px; line-height:1.4; }
+  .date { color:var(--muted); font-size:14px; margin:0 0 18px; }
+  .note { white-space:pre-wrap; margin:0 0 18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 18px; margin:0 0 18px; }
+  h2 { font-size:18px; margin:0 0 12px; }
+  .round { display:block; padding:14px 16px; margin:10px 0; background:#fff; border:1px solid #e3d8c6; border-radius:10px; color:inherit; text-decoration:none; }
+  .round small { display:block; font-size:14px; color:#6b6058; margin-top:4px; }
+  .media { display:grid; gap:12px; }
+  .media .cover { position:relative; display:block; }
+  .media img { width:100%; min-height:120px; border-radius:10px; display:block; background:#eee; }
+  .media .play { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:68px; height:68px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:28px; display:flex; align-items:center; justify-content:center; padding-left:5px; }
+  .media .bar { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:var(--muted); margin-top:6px; }
+  .media .bar a { color:var(--gold); text-decoration:none; font-weight:600; }
+  label { display:block; font-size:15px; margin:12px 0 6px; }
+  .row { display:flex; gap:8px; }
+  input { font-size:17px; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff; width:100%; color:var(--ink); min-width:0; }
+  button { margin-top:18px; width:100%; font-size:17px; padding:12px; border:0; border-radius:10px; background:var(--gold); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; }
+  .hint { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .err { color:#b3261e; margin:12px 0 0; min-height:1em; }
+  .who { font-size:20px; margin:0 0 4px; }
+  .thai { color:var(--muted); margin:0 0 14px; font-size:15px; }
+  .empty, .loading { color:var(--muted); }
+  .back { display:inline-block; margin:0 0 14px; color:var(--gold); text-decoration:none; font-size:15px; }
+  footer { color:var(--muted); font-size:12px; text-align:center; margin-top:28px; }
+</style>
+</head>
+<body>
+<main id="app"><p class="brand">跟著Iris泰國寺在必行</p><p class="loading">載入中…</p></main>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbyR-zoBoiDOzkrPSjsU3zu2oycnmoVctQSlh1SHSSvEwi0xCqJ-I6lhWLQmqI9I1R4/exec';
+  var app = document.getElementById('app');
+  var m = location.search.match(/[?&]r=([\w-]+)/);
+  var CODE = m ? m[1] : '';
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function clear() { app.innerHTML = ''; app.appendChild(el('p', { 'class': 'brand' }, '跟著Iris泰國寺在必行')); }
+  function footer() { app.appendChild(el('footer', null, '有問題直接私訊官方 LINE @thaiwhat')); }
+
+  // 不帶 Google 登入資訊（credentials:'omit'），多帳號也不會出錯；失敗自動再試一次（Apps Script 剛睡醒會慢）
+  function getJSON(url, opts, tries) {
+    opts = opts || {};
+    opts.credentials = 'omit';
+    opts.redirect = 'follow';
+    return fetch(url, opts).then(function (r) { return r.json(); })
+      .catch(function (e) { if ((tries || 0) < 1) return getJSON(url, opts, 1); throw e; });
+  }
+
+  function failed() {
+    clear();
+    app.appendChild(el('h1', null, '連線有點問題'));
+    app.appendChild(el('p', { 'class': 'note' }, '請稍等幾秒再試一次。'));
+    var b = el('button', null, '重新載入');
+    b.onclick = function () { location.reload(); };
+    app.appendChild(b);
+    footer();
+  }
+
+  function mediaList(items) {
+    var box = el('div', { 'class': 'media' });
+    items.forEach(function (it) {
+      if (!/^[\w-]+$/.test(it.id) || (it.type !== 'image' && it.type !== 'video')) return;
+      var item = el('div');
+      var open = el('a', { href: 'https://drive.google.com/file/d/' + it.id + '/view', target: '_blank', rel: 'noopener', 'class': 'cover' });
+      open.appendChild(el('img', { src: 'https://lh3.googleusercontent.com/d/' + it.id + '=w1200', alt: it.type === 'video' ? '影片' : '照片', loading: 'lazy', referrerpolicy: 'no-referrer' }));
+      if (it.type === 'video') open.appendChild(el('span', { 'class': 'play', 'aria-hidden': 'true' }, '▶'));
+      item.appendChild(open);
+      var bar = el('div', { 'class': 'bar' });
+      bar.appendChild(el('span', null, it.type === 'video' ? '點畫面播放影片' : '點照片看大圖'));
+      bar.appendChild(el('a', { href: 'https://drive.google.com/uc?export=download&id=' + it.id, target: '_blank', rel: 'noopener' }, '存到手機'));
+      item.appendChild(bar);
+      box.appendChild(item);
+    });
+    return box;
+  }
+
+  function showList(data) {
+    clear();
+    if (!data.ok) { app.appendChild(el('h1', null, data.msg || '找不到資料')); footer(); return; }
+    app.appendChild(el('h1', null, '代拜成果'));
+    if (!data.list.length) app.appendChild(el('p', { 'class': 'note' }, '目前沒有開放中的場次，整理好會再公告。'));
+    else app.appendChild(el('p', { 'class': 'note' }, '點你參加的那一場，再輸入西元生日和手機末 4 碼。'));
+    data.list.forEach(function (r) {
+      if (!/^[\w-]+$/.test(r.code)) return;
+      var a = el('a', { href: '?r=' + r.code, 'class': 'round' });
+      a.appendChild(el('strong', null, r.name));
+      if (r.date) a.appendChild(el('small', null, '儀式日期 ' + r.date));
+      app.appendChild(a);
+    });
+    footer();
+  }
+
+  function showRound(data) {
+    clear();
+    app.appendChild(el('a', { href: './', 'class': 'back' }, '← 所有場次'));
+    if (!data.ok) { app.appendChild(el('h1', null, data.msg || '找不到這一場')); footer(); return; }
+    document.title = data.name + '｜成果';
+    app.appendChild(el('h1', null, data.name));
+    if (data.date) app.appendChild(el('p', { 'class': 'date' }, '儀式日期 ' + data.date));
+    if (data.note) app.appendChild(el('p', { 'class': 'note' }, data.note));
+
+    if (data.media && data.media.length) {
+      var pub = el('section');
+      pub.appendChild(el('h2', null, '這一場的影片'));
+      pub.appendChild(mediaList(data.media));
+      app.appendChild(pub);
+    }
+
+    var box = el('section', { id: 'login' });
+    box.appendChild(el('h2', null, '看你自己的照片和影片'));
+    box.appendChild(el('label', null, '下單時填的西元生日'));
+    var row = el('div', { 'class': 'row' });
+    function num(ph, max) { return el('input', { inputmode: 'numeric', maxlength: String(max), autocomplete: 'off', placeholder: ph, 'aria-label': ph }); }
+    var y = num('年（例 1988）', 4), mo = num('月', 2), d = num('日', 2);
+    y.style.flex = '2'; mo.style.flex = '1'; d.style.flex = '1';
+    y.addEventListener('input', function () { if (y.value.length === 4) mo.focus(); });
+    mo.addEventListener('input', function () { if (mo.value.length === 2) d.focus(); });
+    row.appendChild(y); row.appendChild(mo); row.appendChild(d);
+    box.appendChild(row);
+    box.appendChild(el('label', null, '手機號碼最後 4 碼'));
+    var p = el('input', { inputmode: 'numeric', maxlength: '4', autocomplete: 'off', placeholder: '例：1234' });
+    box.appendChild(p);
+    var btn = el('button', null, '查看');
+    box.appendChild(btn);
+    var err = el('p', { 'class': 'err', role: 'alert' });
+    box.appendChild(err);
+    box.appendChild(el('p', { 'class': 'hint' }, '只有你自己看得到。照片影片會保留到 ' + data.until + '，請記得存到手機。'));
+    app.appendChild(box);
+    footer();
+
+    btn.addEventListener('click', function () {
+      err.textContent = '';
+      btn.disabled = true; btn.textContent = '查詢中…';
+      // 生日、末 4 碼放在 POST 內容裡，不放網址；text/plain 才不會被瀏覽器多擋一次
+      getJSON(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'login', code: CODE, y: y.value, m: mo.value, d: d.value, last4: p.value })
+      }).then(function (res) {
+        btn.disabled = false; btn.textContent = '查看';
+        if (!res.ok) { err.textContent = res.msg || '資料對不起來，請再確認一次。'; return; }
+        showMine(res.people);
+      }, function () {
+        btn.disabled = false; btn.textContent = '查看';
+        err.textContent = '連線有點問題，請再按一次。';
+      });
+    });
+  }
+
+  function showMine(people) {
+    var login = document.getElementById('login');
+    people.forEach(function (person) {
+      var s = el('section');
+      s.appendChild(el('p', { 'class': 'who' }, person.name + ' 的代拜成果'));
+      if (person.thai) s.appendChild(el('p', { 'class': 'thai' }, '你的泰文名：' + person.thai + '（若名卡上有泰文，代表師父是用這個讀音念你的名字）'));
+      if (person.media.length) s.appendChild(mediaList(person.media));
+      else s.appendChild(el('p', { 'class': 'empty' }, '照片影片還在整理中，好了會再通知你。'));
+      login.parentNode.insertBefore(s, login);
+    });
+    login.parentNode.removeChild(login);
+    window.scrollTo(0, 0);
+  }
+
+  getJSON(API + '?api=1' + (CODE ? '&r=' + CODE : ''))
+    .then(CODE ? showRound : showList, failed);
+})();
+</script>
+</body>
+</html>
