@@ -126,13 +126,6 @@
     if (data.date) app.appendChild(el('p', { 'class': 'date' }, '儀式日期 ' + data.date));
     if (data.note) app.appendChild(el('p', { 'class': 'note' }, data.note));
 
-    if (data.media && data.media.length) {
-      var pub = el('section');
-      pub.appendChild(el('h2', null, '這一場的影片'));
-      pub.appendChild(mediaList(data.media));
-      app.appendChild(pub);
-    }
-
     var box = el('section', { id: 'login' });
     box.appendChild(el('h2', null, '看你自己的照片和影片'));
     box.appendChild(el('label', null, '下單時填的西元生日'));
@@ -153,6 +146,14 @@
     box.appendChild(err);
     box.appendChild(el('p', { 'class': 'hint' }, '只有你自己看得到。照片影片會保留到 ' + data.until + '，請記得存到手機。'));
     app.appendChild(box);
+
+    // 公開的照片影片放在登入欄（登入後是個人成果）下面
+    if (data.media && data.media.length) {
+      var pub = el('section');
+      pub.appendChild(el('h2', null, '這一場的影片'));
+      pub.appendChild(mediaList(data.media));
+      app.appendChild(pub);
+    }
     footer();
 
     btn.addEventListener('click', function () {
